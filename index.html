@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>DUAL MIND — 雙魂覺醒</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="canvas-runtime.js"></script>
+</head>
+<body>
+  <div id="game-shell">
+    <div id="canvas-host">
+      <!-- 右上角（選單）或右下角（戰鬥中）精簡工具鈕 -->
+      <div id="utility-bar" class="util-menu">
+        <button id="fullscreen-toggle" class="util-btn" type="button" title="切換全螢幕 (F)">⛶ 全螢幕</button>
+        <button id="pause-toggle" class="util-btn hidden" type="button" title="暫停遊戲 (ESC)">⏸ 暫停</button>
+        <button id="audio-toggle" class="util-btn" type="button" title="切換音效">🔊 音效：開</button>
+      </div>
+
+      <!-- 1. 素材載入畫面 -->
+      <div id="loading-overlay" class="overlay">
+        <div class="title-badge">PIXEL FIGHTING × QUIZ</div>
+        <div class="game-title loading-title">DUAL MIND</div>
+        <div class="game-subtitle">雙魂覺醒</div>
+        <div class="load-bar-wrap"><div id="loading-bar"></div></div>
+        <div id="loading-text">正在載入像素美術與音效素材…</div>
+        <div id="load-error" style="display:none;"></div>
+      </div>
+
+      <!-- 2. 完整主選單（左側經典日系格鬥命令列 + 右側即時像素角色舞台展示） -->
+      <div id="title-overlay" class="overlay hidden menu-stage">
+        <div class="menu-left-panel">
+          <div class="title-badge">RATIONAL × EMOTIONAL · 2D FIGHTER</div>
+          <h1 class="game-title">DUAL MIND</h1>
+          <p class="game-subtitle">雙魂覺醒</p>
+          <p class="menu-tagline">靈魂撕裂為理性與感性，唯知識之刃能奪回自我。</p>
+
+          <nav id="main-menu-nav" class="menu-nav" aria-label="主選單">
+            <button class="menu-btn active" type="button" data-action="start">
+              <span class="menu-arrow">▶</span>
+              <span class="menu-label">開始遊戲</span>
+              <span class="menu-en">START GAME</span>
+            </button>
+            <button class="menu-btn" type="button" data-action="modes">
+              <span class="menu-arrow">▶</span>
+              <span class="menu-label">遊戲模式</span>
+              <span class="menu-en">GAME MODE</span>
+            </button>
+            <button class="menu-btn" type="button" data-action="story">
+              <span class="menu-arrow">▶</span>
+              <span class="menu-label">背景故事</span>
+              <span class="menu-en">STORY</span>
+            </button>
+            <button class="menu-btn" type="button" data-action="chars">
+              <span class="menu-arrow">▶</span>
+              <span class="menu-label">角色介紹</span>
+              <span class="menu-en">CHARACTERS</span>
+            </button>
+            <button class="menu-btn" type="button" data-action="controls">
+              <span class="menu-arrow">▶</span>
+              <span class="menu-label">操作說明</span>
+              <span class="menu-en">CONTROLS</span>
+            </button>
+            <button class="menu-btn" type="button" data-action="settings">
+              <span class="menu-arrow">▶</span>
+              <span class="menu-label">遊戲設定</span>
+              <span class="menu-en">SETTINGS</span>
+            </button>
+            <button class="menu-btn menu-btn-exit" type="button" data-action="exit">
+              <span class="menu-arrow">▶</span>
+              <span class="menu-label">離開遊戲</span>
+              <span class="menu-en">RETURN TITLE</span>
+            </button>
+          </nav>
+
+          <div id="menu-footer-meta" class="menu-footer-meta">
+            <span>↑↓ 選擇・Enter 確認・滑鼠點擊・F 全螢幕</span>
+            <span id="menu-mode-badge">模式：街機對戰 / 普通</span>
+          </div>
+        </div>
+
+        <div class="menu-right-showcase">
+          <div class="showcase-tag" id="showcase-persona-label">DUAL SOUL · 理性藍 × 感性紅</div>
+          <div class="showcase-switcher">
+            <button class="chip-btn" type="button" data-preview="blue">藍魂</button>
+            <button class="chip-btn active" type="button" data-preview="dual">雙魂</button>
+            <button class="chip-btn" type="button" data-preview="red">紅魂</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. 選擇模式畫面 -->
+      <div id="mode-overlay" class="overlay hidden sub-overlay">
+        <div class="pixel-panel wide-panel">
+          <div class="panel-header">
+            <div class="panel-kicker">SELECT MODE</div>
+            <h2 class="panel-title">選擇遊戲模式與難度</h2>
+          </div>
+
+          <div id="mode-cards" class="mode-grid">
+            <button class="mode-card active" type="button" data-mode="learn_solo">
+              <div class="mode-card-badge blue">LEARN SOLO</div>
+              <div class="mode-card-title">單人知識格鬥</div>
+              <div class="mode-card-desc">挑戰電腦對手，答題補充能量並施放技能。</div>
+            </button>
+            <button class="mode-card" type="button" data-mode="learn_pvp">
+              <div class="mode-card-badge red">LOCAL VS</div>
+              <div class="mode-card-title">雙人知識對戰</div>
+              <div class="mode-card-desc">同一台裝置雙人對戰，各自答題獲得能量。</div>
+            </button>
+            <button class="mode-card" type="button" data-mode="learn_coop">
+              <div class="mode-card-badge purple">CO-OP</div>
+              <div class="mode-card-title">雙人合作格鬥</div>
+              <div class="mode-card-desc">兩位玩家共同挑戰電腦，透過問答強化角色。</div>
+            </button>
+            <button class="mode-card" type="button" data-mode="versus">
+              <div class="mode-card-badge purple">VERSUS</div>
+              <div class="mode-card-title">格鬥單挑</div>
+              <div class="mode-card-desc">選擇電腦對手，進行三戰兩勝的格鬥對決。</div>
+              <div class="mode-card-meta">無強制問答 · 8 位對手</div>
+            </button>
+            <button class="mode-card" type="button" data-mode="circuit">
+              <div class="mode-card-badge red">CIRCUIT</div>
+              <div class="mode-card-title">格鬥巡迴</div>
+              <div class="mode-card-desc">依序挑戰八位擁有不同戰鬥風格的對手。</div>
+              <div class="mode-card-meta">無強制問答 · 8 場對戰</div>
+            </button>
+            <button class="mode-card" type="button" data-mode="arcade">
+              <div class="mode-card-badge blue">ARCADE</div>
+              <div class="mode-card-title">街機對戰</div>
+          <div class="mode-card-desc">強敵挑戰每 18 秒自動出題，按 E 可額外蓄能。答對可回復並發動審判斬。</div>
+          <div class="mode-card-meta">問答：每 18 秒</div>
+            </button>
+            <button class="mode-card" type="button" data-mode="quiz_duel">
+              <div class="mode-card-badge red">QUIZ DUEL</div>
+              <div class="mode-card-title">雙魂問答戰</div>
+          <div class="mode-card-desc">結合 50 題台灣國高中隨機題庫！每 18 秒自動出題，答對釋放「靈魂審判斬」重創對手。</div>
+              <div class="mode-card-meta">問答：五科均衡・漸進難度調整</div>
+            </button>
+            <button class="mode-card" type="button" data-mode="training">
+              <div class="mode-card-badge purple">TRAINING</div>
+              <div class="mode-card-title">自由練習</div>
+              <div class="mode-card-desc">選擇格鬥對手，演練連段、彈反與雙魂切換。按 T 切換木樁／進攻 AI。</div>
+              <div class="mode-card-meta">沙盒：按 E 隨時測試問答題庫</div>
+            </button>
+          </div>
+
+          <div id="rival-picker" class="diff-row">
+            <label class="diff-label" for="rival-select">選擇電腦對手</label>
+            <select id="rival-select" class="rival-select"></select>
+          </div>
+          <div id="second-fighter-picker" class="diff-row hidden">
+            <label class="diff-label" for="second-fighter-select">P2 出戰角色</label>
+            <select id="second-fighter-select" class="rival-select"></select>
+          </div>
+          <div id="learning-guide" class="learning-guide">
+            <strong>格鬥操作</strong>
+            <p>P1：A/D 移動、W 跳躍、J/K 攻擊、L 防禦、Shift 閃避、U/I 技能、Q 切換、E 問答。</p>
+            <p id="learning-p2-guide" class="hidden">P2：方向鍵移動與跳躍，O/H 攻擊、N 防禦、逗號閃避、Y/T 技能、M 切換、句號問答。也支援數字鍵盤 1/2、0、6、4/5、3、.。</p>
+            <p id="learning-p2-quiz-guide" class="hidden">雙人答題：P1 使用 1–4，P2 使用 7、8、9、0 或數字鍵盤 1–4。</p>
+            <p>答對補充 35 EP。戰鬥會定期暫停出題，也可主動挑戰。</p>
+          </div>
+          <p class="learning-meta">使用原始 50 題題庫。每局隨機抽題並打亂選項，全部抽完後才重複。</p>
+          <details id="teacher-bank" class="teacher-bank hidden">
+            <summary>教師題庫設定</summary>
+            <form id="teacher-question-form">
+              <label>科目
+                <select id="teacher-subject">
+                  <option value="math">數學</option><option value="english">英文</option>
+                  <option value="science">自然</option><option value="history">歷史</option><option value="logic">邏輯推理</option>
+                </select>
+              </label>
+              <label>難度
+                <select id="teacher-difficulty"><option value="EASY">基礎</option><option value="NORMAL">進階</option><option value="HARD">挑戰</option></select>
+              </label>
+              <label>題目 <textarea id="teacher-question" required maxlength="500"></textarea></label>
+              <div class="teacher-options">
+                <label>選項 1 <input id="teacher-option-0" required maxlength="200"></label>
+                <label>選項 2 <input id="teacher-option-1" required maxlength="200"></label>
+                <label>選項 3 <input id="teacher-option-2" required maxlength="200"></label>
+                <label>選項 4 <input id="teacher-option-3" required maxlength="200"></label>
+              </div>
+              <label>正確答案
+                <select id="teacher-answer"><option value="0">選項 1</option><option value="1">選項 2</option><option value="2">選項 3</option><option value="3">選項 4</option></select>
+              </label>
+              <label>解析 <textarea id="teacher-explanation" required maxlength="600"></textarea></label>
+              <button class="btn-primary" type="submit">新增題目</button>
+            </form>
+            <label><input id="teacher-only" type="checkbox"> 僅使用自訂題目</label>
+            <div class="teacher-actions">
+              <button id="teacher-export" class="btn-secondary" type="button">匯出題庫</button>
+              <label>匯入題庫 <input id="teacher-import" type="file" accept=".json,application/json"></label>
+            </div>
+            <p id="teacher-status" aria-live="polite"></p>
+            <div id="teacher-list"></div>
+          </details>
+
+          <div class="fighter-picker">
+            <h3>選擇出戰角色</h3>
+            <p>每位角色可在戰鬥中按 Q 或觸控「切換」交換雙魂。</p>
+            <div id="fighter-cards" class="fighter-cards" aria-label="選擇出戰角色"></div>
+          </div>
+
+          <div class="diff-row">
+            <span class="diff-label">對手 AI 難度：</span>
+            <div id="diff-buttons" class="diff-btns">
+              <button class="chip-btn" type="button" data-diff="easy">簡單</button>
+              <button class="chip-btn active" type="button" data-diff="normal">普通</button>
+              <button class="chip-btn" type="button" data-diff="hard">困難</button>
+            </div>
+            <span id="bank-stat-pill" class="bank-stat-pill">題庫：載入檢查中…</span>
+          </div>
+
+          <div class="panel-actions">
+            <button class="btn-secondary" type="button" data-nav="main_menu">← 返回主選單</button>
+            <button id="enter-battle-btn" class="btn-primary" type="button">前往戰鬥準備 READY →</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. 背景故事畫面 -->
+      <div id="story-overlay" class="overlay hidden sub-overlay">
+        <div class="pixel-panel wide-panel">
+          <div class="panel-header">
+            <div class="panel-kicker">PROLOGUE · LORE ARCHIVE</div>
+            <h2 class="panel-title">背景故事 — 裂隙紀元・雙魂檔案</h2>
+          </div>
+
+          <div class="story-scroll">
+            <div class="story-chapter">
+              <div class="story-ch-tag">序章｜裂隙與符文石板橋</div>
+              <p>
+                在現實與意識交界的「符文石板橋」盡頭，矗立著封存人類五大學科真理的古老試煉場——<strong>知境競技場</strong>。
+                一場失控的認知風暴撕裂了你的意識，將原本完整的靈魂一分為二，放逐於破碎的迴廊之中。
+              </p>
+            </div>
+
+            <div class="story-grid">
+              <div class="story-card blue">
+                <div class="story-card-title">藍魂 · 理性人格（精密劍士）</div>
+                <p>承載計算、推論與秩序，執掌邏輯之刃。擅長長距牽制、高防減傷與穿透全場的「邏輯裂隙波」，在防守反擊中瓦解破綻。</p>
+              </div>
+              <div class="story-card red">
+                <div class="story-card-title">紅魂 · 感性人格（熾炎狂戰）</div>
+                <p>承載直覺、熱情與決心，燃燒記憶餘燼。捨棄部分防禦換取極速突進與「熾魂爆裂斬」，在絕境中粉碎強敵防線。</p>
+              </div>
+            </div>
+
+            <div class="story-chapter">
+              <div class="story-ch-tag">強敵｜演繹幻象與最終守門人</div>
+              <p>
+                攔截去路的是誕生於演繹錯誤的結晶巨狼<strong>「邏輯晶狼」</strong>，專以高速撲擊獵殺失序旅人；
+                而駐守石板橋終點的紫焰黑騎士<strong>「知識守護者」</strong>，半血狂化後更會解開霸體封印，全力檢驗你的意志與判斷。
+              </p>
+            </div>
+
+            <div class="story-chapter story-highlight">
+              <div class="story-ch-tag">試煉｜以五大學科鑄就「靈魂審判斬」</div>
+              <p>
+                單靠劍鋒無法徹底擊潰認知裂隙。唯有在激戰中以 <kbd>Q</kbd> 調和藍紅雙魂，並通過橫跨
+                <strong>數學、英文、自然科學、歷史、邏輯推理</strong>的試煉，讓理性與感性再次共鳴，
+                才能喚醒重創強敵的<strong>「靈魂審判斬」</strong>，奪回完整的自我。
+              </p>
+            </div>
+          </div>
+
+          <div class="panel-actions">
+            <button class="btn-secondary" type="button" data-nav="main_menu">← 返回主選單</button>
+            <button class="btn-primary" type="button" data-nav="mode_select">選擇模式展開試煉 →</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5. 角色介紹畫面 -->
+      <div id="char-overlay" class="overlay hidden sub-overlay">
+        <div class="pixel-panel wide-panel">
+          <div class="panel-header">
+            <div class="panel-kicker">CHARACTER DOSSIER</div>
+            <h2 class="panel-title">角色與敵人介紹</h2>
+          </div>
+
+          <div class="char-tabs">
+            <button class="tab-btn active" type="button" data-char-tab="blue">藍魂 · 理性人格</button>
+            <button class="tab-btn" type="button" data-char-tab="red">紅魂 · 感性人格</button>
+            <button class="tab-btn" type="button" data-char-tab="logic_beast">敵人 · 邏輯晶狼</button>
+            <button class="tab-btn" type="button" data-char-tab="knowledge_guardian">BOSS · 知識守護者</button>
+          </div>
+
+          <div id="char-detail" class="char-detail-box">
+            <div class="char-portrait-stage">
+              <canvas id="char-preview-canvas" width="272" height="224"></canvas>
+              <div id="char-stage-caption" class="char-stage-caption">藍魂待機動態</div>
+            </div>
+            <div class="char-info-col">
+              <div id="char-badge" class="char-role-badge">BLUE · 理性人格</div>
+              <h3 id="char-name" class="char-name">理性人格（藍魂）</h3>
+              <p id="char-desc" class="char-desc"></p>
+              <div id="char-stats" class="char-stats"></div>
+              <div id="char-moves" class="char-moves"></div>
+            </div>
+          </div>
+
+          <div class="panel-actions">
+            <button class="btn-secondary" type="button" data-nav="main_menu">← 返回主選單</button>
+            <button class="btn-primary" type="button" data-nav="mode_select">選擇模式出戰 →</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 6. 操作說明畫面 -->
+      <div id="controls-overlay" class="overlay hidden sub-overlay">
+        <div class="pixel-panel wide-panel">
+          <div class="panel-header">
+            <div class="panel-kicker">COMBAT MANUAL</div>
+            <h2 class="panel-title">操作說明與連段指南</h2>
+          </div>
+
+          <div class="manual-layout">
+            <div class="manual-col">
+              <h3 class="manual-sub">基礎移動與格鬥指令（支援中文輸入法）</h3>
+              <div class="key-list">
+                <div><kbd>A</kbd><kbd>D</kbd> / <kbd>←</kbd><kbd>→</kbd><span>前後移動（近距自動面朝對手）</span></div>
+                <div><kbd>Z</kbd> + 方向<span>加速衝刺奔跑</span></div>
+                <div><kbd>W</kbd> / <kbd>↑</kbd> / <kbd>Space</kbd><span>跳躍（短按小跳／可空中越頂）</span></div>
+                <div><kbd>J</kbd><span>輕攻擊（連按可施展 3 段連段）</span></div>
+                <div><kbd>K</kbd><span>重攻擊（高擊退・破防・牆壁反彈）</span></div>
+                <div><kbd>空中 J / K</kbd><span>空中連斬 ／ 墜空裂斬（落地震波）</span></div>
+                <div><kbd>U</kbd><span>人格技能（消耗 30 EP）</span></div>
+                <div><kbd>I</kbd><span>靈魂奧義（消耗 70 EP・雙魂爆發）</span></div>
+                <div><kbd>L</kbd><span>防禦（受擊前 0.19s 按下觸發彈反）</span></div>
+                <div><kbd>Q</kbd> / <kbd>Tab</kbd><span>切換藍紅人格（連段中可取消硬直）</span></div>
+                <div><kbd>Shift</kbd><span>無敵閃避衝刺（可取消攻擊後搖）</span></div>
+                <div><kbd>E</kbd><span>手動開啟靈魂問答（答對回血＋斬擊）</span></div>
+                <div><kbd>F</kbd><span>切換全螢幕</span></div>
+                <div><kbd>ESC</kbd> / <kbd>P</kbd><span>暫停選單</span></div>
+              </div>
+            </div>
+
+            <div class="manual-col">
+              <h3 class="manual-sub">推薦連招路線與格鬥機制</h3>
+              <div class="combo-card">
+                <div class="combo-title">入門連段（Ground Chain）</div>
+                <div class="combo-seq"><kbd>J</kbd> → <kbd>J</kbd> → <kbd>J</kbd> → <kbd>K</kbd></div>
+                <div class="combo-note">輕斬三連擊接破防重斬，將敵人擊飛至邊界可觸發 <strong>WALL BOUNCE!</strong></div>
+              </div>
+              <div class="combo-card">
+                <div class="combo-title">雙魂取消連段（Soul Cancel）</div>
+                <div class="combo-seq"><kbd>J</kbd> → <kbd>J</kbd> → <kbd>K</kbd> → <kbd>U</kbd> → <kbd>Q</kbd> → <kbd>K</kbd></div>
+                <div class="combo-note">施放技能後以 <kbd>Q</kbd> 切換人格可重置後搖並爆發能量衝擊，接續追加攻擊。</div>
+              </div>
+              <div class="combo-card">
+                <div class="combo-title">反制與破招（Defense & Quiz）</div>
+                <div class="combo-note">敵人發動攻擊前會出現<strong>警示閃光環</strong>：抓準時機按 <kbd>L</kbd> 達成 <strong>PERFECT GUARD</strong>（零傷害 +18 EP）；搶先擊中則觸發 <strong>COUNTER!</strong>（+25% 傷害）。</div>
+              </div>
+              <div class="icon-legend">
+                <img src="assets/ui/icons/icon_light.png" alt="輕攻" title="J 輕攻" />
+                <img src="assets/ui/icons/icon_heavy.png" alt="重攻" title="K 重攻" />
+                <img src="assets/ui/icons/icon_skill.png" alt="技能" title="U 技能" />
+                <img src="assets/ui/icons/icon_block.png" alt="防禦" title="L 防禦" />
+                <img src="assets/ui/icons/icon_transform.png" alt="切換" title="Q 切換" />
+                <img src="assets/ui/icons/icon_dodge.png" alt="閃避" title="Shift 閃避" />
+              </div>
+            </div>
+          </div>
+
+          <div class="panel-actions">
+            <button class="btn-secondary" type="button" data-nav="main_menu">← 返回主選單</button>
+            <button class="btn-primary" type="button" data-nav="mode_select">選擇模式開始 →</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 7. 遊戲設定畫面 -->
+      <div id="settings-overlay" class="overlay hidden sub-overlay">
+        <div class="pixel-panel medium-panel">
+          <div class="panel-header">
+            <div class="panel-kicker">SYSTEM OPTIONS</div>
+            <h2 class="panel-title">遊戲設定</h2>
+          </div>
+
+          <div class="settings-list">
+            <div class="setting-item">
+              <label for="opt-bgm-vol">背景音樂音量 (BGM)</label>
+              <div class="setting-ctrl">
+                <input id="opt-bgm-vol" type="range" min="0" max="100" value="30" />
+                <span id="opt-bgm-val">30%</span>
+              </div>
+            </div>
+            <div class="setting-item">
+              <label for="opt-sfx-vol">打擊與系統音效 (SFX)</label>
+              <div class="setting-ctrl">
+                <input id="opt-sfx-vol" type="range" min="0" max="100" value="68" />
+                <span id="opt-sfx-val">68%</span>
+              </div>
+            </div>
+            <div class="setting-item">
+              <label for="opt-mute">靜音模式</label>
+              <div class="setting-ctrl">
+                <input id="opt-mute" type="checkbox" />
+                <span class="opt-hint">關閉全部音訊輸出</span>
+              </div>
+            </div>
+            <div class="setting-item">
+              <label for="opt-diff">預設對手 AI 難度</label>
+              <div class="setting-ctrl">
+                <select id="opt-diff" class="pixel-select">
+                  <option value="easy">簡單 (EASY)</option>
+                  <option value="normal" selected>普通 (NORMAL)</option>
+                  <option value="hard">困難 (HARD)</option>
+                </select>
+              </div>
+            </div>
+            <div class="setting-item">
+          <label for="opt-auto-quiz">每 18 秒自動觸發問答</label>
+              <div class="setting-ctrl">
+                <input id="opt-auto-quiz" type="checkbox" checked />
+                <span class="opt-hint">關閉後仍可按 E 主動答題</span>
+              </div>
+            </div>
+            <div class="setting-item">
+              <label for="opt-shake">畫面震動與打擊停頓強化</label>
+              <div class="setting-ctrl">
+                <input id="opt-shake" type="checkbox" checked />
+                <span class="opt-hint">格鬥命中回饋（Hitstop / Shake）</span>
+              </div>
+            </div>
+            <div class="setting-item">
+              <label for="opt-hitbox">顯示攻擊判定框（除錯模式）</label>
+              <div class="setting-ctrl">
+                <input id="opt-hitbox" type="checkbox" />
+                <span class="opt-hint">紅＝攻擊框・綠＝受擊框・藍＝推擠框</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel-actions">
+            <button id="settings-reset-btn" class="btn-secondary" type="button">恢復預設值</button>
+            <button id="settings-back-btn" class="btn-primary" type="button">儲存並返回</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 8. 離開遊戲（瀏覽器環境安全返回標題畫面） -->
+      <div id="exit-overlay" class="overlay hidden sub-overlay">
+        <div class="pixel-panel small-panel">
+          <div class="panel-kicker">THANK YOU FOR PLAYING</div>
+          <h2 class="panel-title">DUAL MIND — 雙魂覺醒</h2>
+          <p class="exit-desc">
+            瀏覽器環境無法直接關閉視窗。<br />
+            感謝你的挑戰！你的設定與最佳紀錄已保存於本機瀏覽器。
+          </p>
+          <div id="exit-stats" class="exit-stats"></div>
+          <div class="panel-actions center-actions">
+            <button class="btn-primary" type="button" data-nav="main_menu">返回標題畫面 TITLE</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 9. 戰鬥準備 VS 登場畫面 -->
+      <div id="learning-overlay" class="overlay hidden sub-overlay">
+        <div class="pixel-panel learning-panel" role="dialog" aria-modal="true" aria-labelledby="learning-title">
+          <div class="panel-header">
+            <div class="panel-kicker">KNOWLEDGE CHALLENGE</div>
+            <h2 id="learning-title" class="panel-title">知識挑戰</h2>
+            <div id="learning-meta" class="learning-meta"></div>
+          </div>
+          <p id="learning-question" class="learning-question"></p>
+          <div id="learning-answers" class="learning-answers"></div>
+          <div id="learning-feedback" class="learning-feedback hidden" aria-live="polite"></div>
+          <div class="panel-actions">
+            <button id="learning-continue" class="btn-primary hidden" type="button">繼續 →</button>
+          </div>
+        </div>
+      </div>
+      <div id="local-touch-controls" class="local-touch-controls hidden" aria-label="雙人觸控操作"></div>
+      <div id="ready-overlay" class="overlay hidden ready-overlay">
+        <div class="vs-banner">
+          <div class="vs-side left">
+            <canvas id="ready-player-canvas" width="128" height="128"></canvas>
+            <div class="vs-tag blue">PLAYER · 雙魂覺醒者</div>
+            <div id="ready-player-name" class="vs-name">DUAL MIND</div>
+            <div id="ready-mode-tag" class="vs-sub">街機對戰 · 普通</div>
+          </div>
+
+          <div class="vs-center">
+            <div class="vs-text">VS</div>
+            <div id="ready-stage-label" class="vs-round">STAGE 1 / 2</div>
+            <div id="ready-countdown" class="vs-countdown">3</div>
+            <button id="ready-skip-btn" class="btn-primary small-cta" type="button">立即開戰 FIGHT!</button>
+          </div>
+
+          <div class="vs-side right">
+            <canvas id="ready-enemy-canvas" width="128" height="128"></canvas>
+            <div class="vs-tag red">CHALLENGER</div>
+            <div id="ready-enemy-name" class="vs-name">邏輯晶狼</div>
+            <div id="ready-enemy-title" class="vs-sub">STAGE 1 · 結晶獵手</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 10. 暫停選單 -->
+      <div id="pause-overlay" class="overlay hidden sub-overlay">
+        <div class="pixel-panel small-panel">
+          <div class="panel-kicker">PAUSED</div>
+          <h2 class="panel-title">戰鬥暫停</h2>
+          <div class="pause-stack">
+            <button id="resume-btn" class="btn-primary full-btn" type="button">繼續戰鬥 RESUME</button>
+            <button id="pause-controls-btn" class="btn-secondary full-btn" type="button">查看操作說明</button>
+            <button id="pause-settings-btn" class="btn-secondary full-btn" type="button">遊戲設定</button>
+            <button id="pause-restart-btn" class="btn-secondary full-btn" type="button">重新開始本局</button>
+            <button id="pause-menu-btn" class="btn-secondary full-btn danger-btn" type="button">返回主選單</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 11. 教育問答畫面（暫停戰鬥） -->
+      <div id="quiz-overlay" class="overlay hidden">
+        <div id="quiz-panel" class="pixel-panel persona-blue quiz-panel">
+          <div class="quiz-top-meta">
+            <div id="quiz-category" class="quiz-tag">數學 · 一元二次方程式</div>
+            <div id="quiz-diff" class="quiz-diff-badge diff-easy">國中基礎</div>
+            <div id="quiz-progress" class="quiz-progress">第 1 / 10 題</div>
+          </div>
+          <div class="quiz-streak-row">
+            <span id="quiz-streak-text">連對：0 · 戰鬥倍率：1.00×</span>
+            <span class="quiz-pause-pill">戰鬥已暫停</span>
+          </div>
+          <div id="quiz-question" class="quiz-question"></div>
+          <div id="quiz-options" class="quiz-options"></div>
+          <div id="quiz-feedback" class="quiz-feedback"></div>
+          <div class="quiz-bottom-row">
+            <span class="quiz-key-hint">可點擊選項或按 <kbd>1</kbd>–<kbd>4</kbd> / <kbd>A</kbd>–<kbd>D</kbd> 作答</span>
+            <button id="quiz-continue-btn" class="btn-primary small-cta hidden" type="button">繼續戰鬥 (Enter)</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 12. 勝利 / 失敗結算畫面（含完整答題分析與題目清單） -->
+      <div id="result-overlay" class="overlay hidden sub-overlay">
+        <div class="pixel-panel result-panel">
+          <div class="result-head">
+            <div id="result-title" class="result-title win">VICTORY 勝利！</div>
+            <div id="result-subtitle" class="result-subtitle">雙魂同步完成 · 試煉通過</div>
+          </div>
+
+          <div class="result-summary-grid">
+            <div class="result-card">
+              <div class="rc-label">戰鬥結算</div>
+              <div id="result-battle-stats" class="rc-body"></div>
+            </div>
+            <div class="result-card">
+              <div class="rc-label">知識問答統計</div>
+              <div id="result-quiz-stats" class="rc-body"></div>
+            </div>
+          </div>
+
+          <div class="result-section">
+            <div class="rs-title">各科目答題表現</div>
+            <div id="result-subject-bars" class="subject-bars"></div>
+          </div>
+
+          <div class="result-section">
+            <div class="rs-title">本場使用題目清單與解析</div>
+            <div id="result-question-list" class="question-review-list"></div>
+          </div>
+
+          <div class="panel-actions center-actions">
+            <button id="result-menu-btn" class="btn-secondary" type="button">返回主選單</button>
+            <button id="result-mode-btn" class="btn-secondary" type="button">切換遊戲模式</button>
+            <button id="restart-btn" class="btn-primary" type="button">再戰一次 PLAY AGAIN</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 觸控搖桿與按鍵層 -->
+      <div id="touch-controls" class="touch-controls hidden" aria-hidden="true">
+        <div class="touch-left">
+          <div id="touch-pad" class="touch-pad">
+            <div id="touch-knob" class="touch-knob"></div>
+          </div>
+          <div class="touch-sub-actions">
+            <button type="button" class="t-btn t-sm" data-touch-code="ShiftLeft">閃避</button>
+            <button type="button" class="t-btn t-sm" data-touch-hold="KeyL">防禦</button>
+            <button type="button" class="t-btn t-sm" data-touch-code="KeyQ">切換</button>
+          </div>
+        </div>
+        <div class="touch-right">
+          <div class="touch-row">
+            <button type="button" class="t-btn t-quiz" data-touch-code="KeyE">E 問答</button>
+            <button type="button" class="t-btn t-ult" data-touch-code="KeyI">I 奧義</button>
+          </div>
+          <div class="touch-row">
+            <button type="button" class="t-btn t-atk" data-touch-code="KeyJ">J 輕攻</button>
+            <button type="button" class="t-btn t-atk" data-touch-code="KeyK">K 重攻</button>
+            <button type="button" class="t-btn t-skill" data-touch-code="KeyU">U 技能</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 題庫模組先於 config.js 載入（附載入失敗提示） -->
+  <script src="questions.js"
+          onerror="console.error('[DUAL MIND] 無法載入 questions.js，請確認與 index.html 在同一資料夾！');"></script>
+  <script src="config.js"></script>
+  <script src="roster.js"></script>
+  <script src="rivals.js"></script>
+  <script src="arrow-vfx.js"></script>
+  <script src="learning.js"></script>
+  <script src="mobile-support.js"></script>
+  <script src="sketch.js"></script>
+  <script src="touch-controls.js"></script>
+</body>
+</html>
